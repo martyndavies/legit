@@ -102,8 +102,12 @@ const legit = (emailAddress, options = {}) => {
     if (!asciiDomain) {
         return Promise.reject(new TypeError(`Invalid domain in email address: "${parsed.domain}"`));
     }
-    const timer = new Promise((_, reject) => setTimeout(() => reject(new Error(`DNS lookup timed out for ${asciiDomain} after ${timeout}ms`)), timeout));
-    return Promise.race([resolveWithFallback(asciiDomain), timer]);
+    let timeoutId;
+    const timer = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error(`DNS lookup timed out for ${asciiDomain} after ${timeout}ms`)), timeout);
+    });
+    return Promise.race([resolveWithFallback(asciiDomain), timer])
+        .finally(() => clearTimeout(timeoutId));
 };
 exports.default = legit;
 //# sourceMappingURL=index.js.map

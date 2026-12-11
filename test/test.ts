@@ -143,22 +143,26 @@ describe('legit — email DNS validation', function () {
         .should.be.rejectedWith(/timed out/);
     });
 
-    it('accepts a custom timeout via LegitOptions', async function () {
+    it('clears a custom timeout when DNS succeeds', async function () {
+      const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       resolveMxStub.resolves([{ exchange: 'mx.example.com', priority: 10 }]);
       const options: LegitOptions = { timeout: 5000 };
       const result = await legit('user@example.com', options);
       result.isValid.should.be.true();
+      clock.countTimers().should.equal(0);
     });
   });
 
   // ── unexpected DNS error ───────────────────────────────────────────────────
 
   describe('unexpected DNS errors', function () {
-    it('rejects with a descriptive error for ESERVFAIL', async function () {
+    it('rejects with a descriptive error and clears the timeout for ESERVFAIL', async function () {
+      const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       resolveMxStub.rejects(dnsError('ESERVFAIL', 'queryMx ESERVFAIL example.com'));
 
       await legit('user@example.com')
         .should.be.rejectedWith(/DNS lookup failed/);
+      clock.countTimers().should.equal(0);
     });
 
     it('re-throws non-Error objects unchanged', async function () {

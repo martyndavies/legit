@@ -131,14 +131,16 @@ const legit = (emailAddress: string, options: LegitOptions = {}): Promise<LegitR
     );
   }
 
-  const timer = new Promise<never>((_, reject) =>
-    setTimeout(
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timer = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(
       () => reject(new Error(`DNS lookup timed out for ${asciiDomain} after ${timeout}ms`)),
       timeout
-    )
-  );
+    );
+  });
 
-  return Promise.race([resolveWithFallback(asciiDomain), timer]);
+  return Promise.race([resolveWithFallback(asciiDomain), timer])
+    .finally(() => clearTimeout(timeoutId));
 };
 
 export default legit;
