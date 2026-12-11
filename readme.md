@@ -219,12 +219,14 @@ try {
 
 ## Common patterns
 
-### Express / Fastify registration endpoint
+### Express registration middleware
+
+Use your existing registration handler as `registerUser`. Validation failures return a 400 response, while unexpected DNS errors are passed to Express error handling.
 
 ```typescript
 import legit from 'legit';
 
-app.post('/register', async (req, res) => {
+app.post('/register', async (req, res, next) => {
   const { email } = req.body;
 
   let result;
@@ -234,8 +236,7 @@ app.post('/register', async (req, res) => {
     if (err instanceof TypeError) {
       return res.status(400).json({ error: 'Invalid email address format.' });
     }
-    // DNS unavailable — fail open so users can still register
-    return next(); // or proceed with registration
+    return next(err);
   }
 
   if (!result.isValid) {
@@ -244,8 +245,8 @@ app.post('/register', async (req, res) => {
     });
   }
 
-  // Proceed with registration
-});
+  return next();
+}, registerUser);
 ```
 
 ### Validating a list of addresses
